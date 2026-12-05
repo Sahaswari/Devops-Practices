@@ -2,7 +2,7 @@ pipeline {
   agent any
   triggers { pollSCM('H/2 * * * *') }      // check GitHub every ~2 minutes
   environment {
-    DOCKERHUB_USER = 'YOUR_DOCKERHUB_USERNAME'
+    DOCKERHUB_USER = 'sahaswari'
     IMAGE = "${DOCKERHUB_USER}/cicd-practice:${BUILD_NUMBER}"
     TF_VAR_subscription_id = credentials('azure-subscription-id')
     ANSIBLE_HOST_KEY_CHECKING = 'False'
