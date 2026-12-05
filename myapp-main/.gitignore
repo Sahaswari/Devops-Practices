@@ -3,3 +3,8 @@ coverage/
 .env
 npm-debug.log
 dist/
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+id_azure.pub

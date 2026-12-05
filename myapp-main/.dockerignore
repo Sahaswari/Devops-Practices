@@ -3,3 +3,7 @@ npm-debug.log
 coverage
 *.log
 dist
+.git
+terraform
+ansible
+test
