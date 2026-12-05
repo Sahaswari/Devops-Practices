@@ -1,23 +1,64 @@
 pipeline {
-    agent any
-
-    stages {
-        stage('Pull Code') {
-            steps {
-                git branch: 'main', url: 'https://github.com/bazigan/myapp.git'
-            }
-        }
-
-        stage('Build') {
-            steps {
-                sh 'npm install'
-            }
-        }
-
-        stage('Deploy') {
-            steps {
-                sh 'docker compose up -d --build'
-            }
-        }
+  agent any
+  triggers { pollSCM('H/2 * * * *') }      // check GitHub every ~2 minutes
+  environment {
+    DOCKERHUB_USER = 'YOUR_DOCKERHUB_USERNAME'
+    IMAGE = "${DOCKERHUB_USER}/cicd-practice:${BUILD_NUMBER}"
+    TF_VAR_subscription_id = credentials('azure-subscription-id')
+    ANSIBLE_HOST_KEY_CHECKING = 'False'
+    // Plan A only (service principal, Part 5). Remove the // to use:
+    // ARM_CLIENT_ID     = credentials('azure-client-id')
+    // ARM_CLIENT_SECRET = credentials('azure-client-secret')
+    // ARM_TENANT_ID     = credentials('azure-tenant-id')
+  }
+  stages {
+    stage('Test') {
+      steps { sh 'node --test' }
     }
+    stage('Build image') {
+      steps { sh 'docker build -t $IMAGE .' }
+    }
+    stage('Push image') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'dockerhub',
+            usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
+          sh 'echo $DH_TOKEN | docker login -u $DH_USER --password-stdin'
+          sh 'docker push $IMAGE'
+        }
+      }
+    }
+    stage('Terraform') {
+      steps {
+        dir('terraform') {
+          sh 'terraform init -input=false'
+          sh 'terraform plan -input=false -out=tfplan'
+          sh 'terraform apply -input=false tfplan'
+        }
+      }
+    }
+    stage('Ansible deploy') {
+      steps {
+        withCredentials([sshUserPrivateKey(credentialsId: 'azure-vm-ssh',
+            keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+          sh '''
+            IP=$(terraform -chdir=terraform output -raw public_ip)
+            ansible-playbook -i "$IP," -u "$SSH_USER" --private-key "$SSH_KEY" ansible/deploy.yml -e "image=$IMAGE"
+          '''
+        }
+      }
+    }
+    stage('Smoke test') {
+      steps {
+        sh '''
+          IP=$(terraform -chdir=terraform output -raw public_ip)
+          sleep 5
+          curl -fsS "http://$IP/"
+        '''
+      }
+    }
+  }
+  post {
+    success { echo 'Deployed. Open the public IP in your browser.' }
+    failure { echo 'Pipeline failed. Open the red stage and read its log.' }
+  }
 }
