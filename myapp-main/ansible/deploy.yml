@@ -1,0 +1,34 @@
+- name: Deploy the app to the Azure VM
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Wait until the VM accepts SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Wait for first-boot setup (cloud-init) to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Install Docker and the Python Docker library
+      ansible.builtin.apt:
+        name: [docker.io, python3-docker]
+        state: present
+        update_cache: true
+
+    - name: Make sure Docker is running
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Run the app container
+      community.docker.docker_container:
+        name: myapp
+        image: "{{ image }}"
+        state: started
+        restart_policy: always
+        published_ports:
+          - "80:3000"
