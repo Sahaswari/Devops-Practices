@@ -13,7 +13,7 @@ pipeline {
   }
   stages {
     stage('Test') {
-      steps { sh 'node --test' }
+      steps { sh 'npm ci && npm test' }
     }
     stage('Build image') {
       steps { sh 'docker build -t $IMAGE .' }
