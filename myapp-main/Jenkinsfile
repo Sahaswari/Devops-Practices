@@ -7,9 +7,9 @@ pipeline {
     TF_VAR_subscription_id = credentials('azure-subscription-id')
     ANSIBLE_HOST_KEY_CHECKING = 'False'
     // Plan A only (service principal, Part 5). Remove the // to use:
-    // ARM_CLIENT_ID     = credentials('azure-client-id')
-    // ARM_CLIENT_SECRET = credentials('azure-client-secret')
-    // ARM_TENANT_ID     = credentials('azure-tenant-id')
+    ARM_CLIENT_ID     = credentials('azure-client-id')
+    ARM_CLIENT_SECRET = credentials('azure-client-secret')
+    ARM_TENANT_ID     = credentials('azure-tenant-id')
   }
   stages {
     stage('Test') {
