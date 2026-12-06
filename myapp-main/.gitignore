@@ -8,3 +8,4 @@ dist/
 *.tfstate.*
 tfplan
 id_azure.pub
+*.tfvars
