@@ -4,10 +4,10 @@ variable "subscription_id" {
 
 variable "location" {
   type    = string
-  default = "southeastasia"   # change to your allowed region (Part 0)
+  default = "eastasia"
 }
 
 variable "prefix" {
   type    = string
-  default = "cicdpractice"
+  default = "cicdlab"
 }
