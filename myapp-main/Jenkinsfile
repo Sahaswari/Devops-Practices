@@ -13,10 +13,18 @@ pipeline {
   }
   stages {
     stage('Test') {
-      steps { sh 'npm ci && npm test' }
+      steps {
+        dir('myapp-main') {
+          sh 'npm ci && npm test'
+        }
+      }
     }
     stage('Build image') {
-      steps { sh 'docker build -t $IMAGE .' }
+      steps {
+        dir('myapp-main') {
+          sh 'docker build -t $IMAGE .'
+        }
+      }
     }
     stage('Push image') {
       steps {
@@ -29,7 +37,7 @@ pipeline {
     }
     stage('Terraform') {
       steps {
-        dir('terraform') {
+        dir('myapp-main/terraform') {
           sh 'terraform init -input=false'
           sh 'terraform plan -input=false -out=tfplan'
           sh 'terraform apply -input=false tfplan'
@@ -38,22 +46,26 @@ pipeline {
     }
     stage('Ansible deploy') {
       steps {
-        withCredentials([sshUserPrivateKey(credentialsId: 'azure-vm-ssh',
-            keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
-          sh '''
-            IP=$(terraform -chdir=terraform output -raw public_ip)
-            ansible-playbook -i "$IP," -u "$SSH_USER" --private-key "$SSH_KEY" ansible/deploy.yml -e "image=$IMAGE"
-          '''
+        dir('myapp-main') {
+          withCredentials([sshUserPrivateKey(credentialsId: 'azure-vm-ssh',
+              keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+            sh '''
+              IP=$(terraform -chdir=terraform output -raw public_ip)
+              ansible-playbook -i "$IP," -u "$SSH_USER" --private-key "$SSH_KEY" ansible/deploy.yml -e "image=$IMAGE"
+            '''
+          }
         }
       }
     }
     stage('Smoke test') {
       steps {
-        sh '''
-          IP=$(terraform -chdir=terraform output -raw public_ip)
-          sleep 5
-          curl -fsS "http://$IP/"
-        '''
+        dir('myapp-main') {
+          sh '''
+            IP=$(terraform -chdir=terraform output -raw public_ip)
+            sleep 5
+            curl -fsS "http://$IP/"
+          '''
+        }
       }
     }
   }
