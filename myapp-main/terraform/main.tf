@@ -91,7 +91,7 @@ resource "azurerm_linux_virtual_machine" "vm" {
   name                  = "${var.prefix}-vm"
   resource_group_name   = azurerm_resource_group.rg.name
   location              = azurerm_resource_group.rg.location
-  size                  = "Standard_B1s"
+  size                  = "Standard_B2ats_v2"
   admin_username        = "azureuser"
   network_interface_ids = [azurerm_network_interface.nic.id]
 
@@ -110,5 +110,17 @@ resource "azurerm_linux_virtual_machine" "vm" {
     offer     = "ubuntu-24_04-lts"
     sku       = "server"
     version   = "latest"
+  }
+}
+
+resource "azurerm_dev_test_global_vm_shutdown_schedule" "shutdown" {
+  virtual_machine_id    = azurerm_linux_virtual_machine.vm.id
+  location              = azurerm_resource_group.rg.location
+  enabled               = true
+  daily_recurrence_time = "2300"
+  timezone              = "Sri Lanka Standard Time"
+
+  notification_settings {
+    enabled = false
   }
 }
