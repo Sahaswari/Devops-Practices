@@ -2,7 +2,7 @@ const express = require('express');
 const app = express();
 
 app.get('/', (req, res) => {
-  res.send('<h1>Home</h1><p>Welcome to MyApp - version 01 - IDN</p>');
+  res.send('<h1>Home</h1><p>Welcome to MyApp - version 02 - IDN</p>');
 });
 
 app.get('/app1', (req, res) => {
